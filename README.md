@@ -38,6 +38,7 @@ AI apps that speak MCP, such as ChatGPT, Claude and Claude Code, can work in Com
 ### Transform
 - Non-destructive move, scale, rotate and flip — images keep their full resolution however small you make them
 - Free distort (⌘-drag a handle), with Shift to lock to an axis
+- Warp a single image layer with the curved grid icon immediately to the right of Align in the Move tool’s bar. Drag squares to reshape the grid, drag round handles to bend edges, and Option-click a square to pin or release it. Apply resamples the layer and its linked mask.
 - Transform several layers, or a whole folder, together
 - Snapping to canvas and layer edges and centers, with guides
 - Distances (View › Show › Distances): pixel gaps to the canvas edges and nearby layers while moving a layer, and to the layer under the pointer with ⌘ held
@@ -77,6 +78,7 @@ AI apps that speak MCP, such as ChatGPT, Claude and Claude Code, can work in Com
 - Search Commands (⌘F): find every menu command and tool by name, as in Raycast or Obsidian, and run it with Return
 - Toggle Fullscreen (F): the canvas alone on black over the whole screen, with every panel put away; F or Esc brings them back
 - Rulers (⌘R), guides dragged from them, a layout grid with adjustable spacing and subdivisions, and Snap To for guides, grid, layers and document bounds
+- Choose Perspective in the Crop ratio menu and drag the four corners to straighten a document or photo taken at an angle
 - Crop with snapping, ratios including 3:4 and 9:16, and Option for symmetric cropping; with a selection, the crop starts at it
 - Canvas Size, Image Size and Trim
 - The tool bar moves into two columns when the window is too short for one
