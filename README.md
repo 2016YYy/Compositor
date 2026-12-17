@@ -1,3 +1,5 @@
+<p align="left"><img src="docs/images/readme-icon.png" width="108" alt="Compositor icon"></p>
+
 # Compositor
 
 Adobe Photoshop costs too much and tools like GIMP don’t feel familiar enough for me to stay in flow. That’s why I built Compositor.
