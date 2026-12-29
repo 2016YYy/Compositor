@@ -2,6 +2,15 @@ import SwiftUI
 
 struct BrushControls: View {
     @Bindable var session: EditorSession
+    private var brushHelp: String {
+        guard session.brushKind == .light else {
+            return "Airbrush has adjustable softness. Pen lays smooth, tapered ink. Pencil builds up graphite. Light dodges and burns in color."
+        }
+        if session.isMaskSelected { return "Paint the mask in black or white. Press X to switch." }
+        if session.brushMode == .erase { return "Erase paint with the Light tip. Press B to paint again." }
+        return "Light reads the visible tones on this layer and below. Bright colors dodge, dark colors burn, and middle gray is neutral. Transparent areas get a glow or shadow. Press D for black and white, then X to swap."
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Text(session.tool == .spotHealing ? "Spot Healing" : session.tool == .cloneStamp ? "Clone Stamp" : session.tool == .blur ? "Smear" : session.brushMode == .erase ? "Eraser" : "Brush").font(ToolHeaderStyle.titleFont)
@@ -20,7 +29,7 @@ struct BrushControls: View {
                             }
                         }
                         .labelsHidden().pickerStyle(.menu).fixedSize()
-                        .help("The Airbrush is soft, with Hardness to firm it up. The Pen lays smooth ink that tapers; the Pencil lays graphite that builds up on the paper’s grain")
+                        .help(brushHelp)
                     }
                     if session.tool == .blur {
                         CompositorSegmentedPicker("Mode", selection: $session.blurMode,
@@ -59,7 +68,7 @@ struct BrushControls: View {
                     }
                     // A pen's pressure, as Photoshop's buttons beside Size and Opacity: only once a tablet pen has
                     // been used since the app opened.
-                    if session.tool == .brush, session.brushKind == .airbrush, PenInput.shared.seen {
+                    if session.tool == .brush, session.brushKind.isRound, PenInput.shared.seen {
                         Toggle(isOn: $session.brushSettings.pressureSize) { Image(systemName: "pencil.tip.crop.circle") }
                             .toggleStyle(PenPressureToggleStyle())
                             .help("Pen pressure sets the size: a light touch paints a thinner line")
@@ -67,7 +76,7 @@ struct BrushControls: View {
                     }
                     // A pencil is always hard, so Hardness has nothing to do with Anti-alias off. The Pen and Pencil
                     // have edges of their own.
-                    if session.tool != .brush || session.brushKind == .airbrush {
+                    if session.tool != .brush || session.brushKind.isRound {
                         Group {
                             Text("Hardness").scrubbable(sensitivity: 0.01, value: $session.brushSettings.hardness, range: 0...1)
                             AppSlider(value: $session.brushSettings.hardness, in: 0...1).frame(width: 100)
@@ -92,7 +101,7 @@ struct BrushControls: View {
                                 change: { session.brushSettings.opacity = CGFloat(min(100, max(1, $0)) / 100) })
                     .help("Press 1–9 for 10–90%, 0 for 100%")
                     .unitSuffix("%")
-                    if session.tool == .brush, session.brushKind == .airbrush, PenInput.shared.seen {
+                    if session.tool == .brush, session.brushKind.isRound, PenInput.shared.seen {
                         Toggle(isOn: $session.brushSettings.pressureOpacity) { Image(systemName: "pencil.tip.crop.circle") }
                             .toggleStyle(PenPressureToggleStyle())
                             .help("Pen pressure sets the opacity: a light touch paints fainter, up to the brush’s Opacity")
@@ -125,7 +134,7 @@ struct BrushControls: View {
                                     change: { session.brushSettings.smoothing = CGFloat(min(100, max(0, $0))) })
                         .help("The brush trails the pointer on a string this long, so a shaky hand still draws a smooth line")
                     }
-                    if session.tool == .brush, session.brushKind == .airbrush {
+                    if session.tool == .brush, session.brushKind.isRound {
                         Toggle("Anti-alias", isOn: $session.brushSettings.antialiased)
                             .help("Smooth edges; turn off for hard pixel edges, like a pencil")
                     }

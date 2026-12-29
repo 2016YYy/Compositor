@@ -393,11 +393,13 @@ final class EditorSession {
     var brushKind = BrushKind.airbrush {
         didSet {
             guard brushKind != oldValue else { return }
-            brushKindSizes[oldValue] = brushSettings.diameter
-            if let size = brushKindSizes[brushKind] { brushSettings.diameter = size }
+            let from = tipFamily(tool, oldValue), to = tipFamily(tool, brushKind)
+            if from == .brush { brushKindSizes[oldValue] = brushSettings.diameter }
+            switchTip(from: from, to: to)
+            if to == .brush, let size = brushKindSizes[brushKind] { brushSettings.diameter = size }
         }
     }
-    @ObservationIgnored var brushKindSizes: [BrushKind: CGFloat] = [.pen: 6, .pencil: 4]
+    @ObservationIgnored private var brushKindSizes: [BrushKind: CGFloat] = [.pen: 6, .pencil: 4]
     /// The tool rail's icon, which follows the mode a tool is in.
     func symbol(for tool: NavigationTool) -> String {
         tool == .brush && brushMode == .erase ? "eraser" : tool.symbol
@@ -408,12 +410,28 @@ final class EditorSession {
     /// stroke has started — the offset from brush to source that aligned strokes keep.
     var cloneSource: CGPoint?
     var cloneSettings = CloneSettings()
-    /// The brush tip (size, hardness, opacity) of the side not in use: Clone Stamp keeps its own,
-    /// soft by default, while Brush and Spot Healing share theirs.
-    /// The tips of the brush families not in use: Clone Stamp and Smear each keep their own size, hardness and
-    /// opacity (both starting soft); the other brushes share one.
-    @ObservationIgnored var parkedBrushTips: [Int: (diameter: CGFloat, hardness: CGFloat, opacity: CGFloat)] = [1: (40, 0, 1), 2: (40, 0, 1)]
-    private static func tipFamily(_ tool: NavigationTool) -> Int { tool == .cloneStamp ? 1 : tool == .blur ? 2 : 0 }
+    /// Light starts soft and builds up over several passes. Keep those settings out of Spot Healing too.
+    private enum TipFamily { case brush, light, clone, smear }
+    @ObservationIgnored private var parkedBrushTips: [TipFamily: (diameter: CGFloat, hardness: CGFloat, opacity: CGFloat)] = [
+        .clone: (40, 0, 1), .smear: (40, 0, 1), .light: (200, 0, 1)
+    ]
+    private func tipFamily(_ tool: NavigationTool, _ kind: BrushKind) -> TipFamily {
+        switch tool {
+        case .cloneStamp: .clone
+        case .blur: .smear
+        case .spotHealing: .brush
+        default: kind == .light ? .light : .brush
+        }
+    }
+    private func switchTip(from: TipFamily, to: TipFamily) {
+        guard from != to, let parked = parkedBrushTips[to] else { return }
+        parkedBrushTips[from] = (brushSettings.diameter, brushSettings.hardness, brushSettings.opacity)
+        var settings = brushSettings
+        settings.diameter = parked.diameter
+        settings.hardness = parked.hardness
+        settings.opacity = parked.opacity
+        brushSettings = settings
+    }
     @ObservationIgnored var cloneOffset: CGSize?
     var maskPaintWhite = false { didSet { refreshGradient() } }
     var backgroundColor = PaletteColor.white { didSet { refreshGradient() } }
@@ -568,6 +586,8 @@ final class EditorSession {
     var colorPicker: ColorPickerState?
     var brushError: String?
     var brushRevision = 0
+    /// When the canvas has no layers, Light creates one for the stroke and discards it on cancellation.
+    @ObservationIgnored var firstBrushLayerID: UUID?
     /// Not observed by the UI, so controls don't dim for the length of every stroke;
     /// a stroke keeps the settings it started with, so edits made mid-stroke are harmless.
     @ObservationIgnored var brushStroke: BrushStroke? { didSet { resumeFileRequests() } }
@@ -618,15 +638,7 @@ final class EditorSession {
         if tool != value, !finishText() { return }
         guard !isProjectBusy, brushStroke == nil, warpStroke == nil, levels == nil else { return }
         if tool != value { commitTransform(); cancelCrop(); resolveGradient(); cancelLasso(); cancelShape() }
-        let from = Self.tipFamily(tool), to = Self.tipFamily(value)
-        if from != to, let parked = parkedBrushTips[to] {
-            parkedBrushTips[from] = (brushSettings.diameter, brushSettings.hardness, brushSettings.opacity)
-            var settings = brushSettings
-            settings.diameter = parked.diameter
-            settings.hardness = parked.hardness
-            settings.opacity = parked.opacity
-            brushSettings = settings
-        }
+        switchTip(from: tipFamily(tool, brushKind), to: tipFamily(value, brushKind))
         tool = value
         if value == .shape { adoptShapeKindFromSelection() }
         if value.isBrushTool { _ = MetalBrushCoverage.shared }
